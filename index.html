@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USB Boot Creator — Auto-Detect</title>
+<style>
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #0f0f1e;
+    --bg-secondary: #1a1a2e;
+    --bg-card: #16213e;
+    --bg-input: #0f0f1e;
+    --accent: #e94560;
+    --accent-hover: #ff6b81;
+    --accent-green: #00d2a0;
+    --accent-blue: #4dabf7;
+    --accent-orange: #ffa502;
+    --text-primary: #e0e0e0;
+    --text-secondary: #a0a0b0;
+    --border: #2a2a4a;
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+    --radius: 8px;
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-image:
+      radial-gradient(ellipse at 20% 50%, rgba(233,69,96,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 20%, rgba(77,171,247,0.08) 0%, transparent 50%);
+  }
+
+  /* ===== MAIN CONTAINER ===== */
+  .app-container {
+    width: 100%;
+    max-width: 720px;
+    background: var(--bg-secondary);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    background: linear-gradient(135deg, var(--bg-card), #1a1a4e);
+    padding: 24px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-icon {
+    width: 52px;
+    height: 52px;
+    background: linear-gradient(135deg, var(--accent), #ff6b81);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 15px rgba(233,69,96,0.4);
+  }
+
+  .header-text h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .header-text p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .header-badge {
+    margin-left: auto;
+    background: rgba(233,69,96,0.15);
+    color: var(--accent);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* ===== BODY ===== */
+  .body {
+    padding: 28px 32px;
+  }
+
+  /* ===== FORM SECTIONS ===== */
+  .section {
+    margin-bottom: 22px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .section-icon {
+    font-size: 16px;
+  }
+
+  .section-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-secondary);
+    font-weight: 700;
+  }
+
+  /* ===== AUTO-DETECT DEVICE SELECTOR ===== */
+  .device-container {
+    position: relative;
+  }
+
+  .device-selector {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .device-selector select {
+    flex: 1;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23a0a0b0' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 40px;
+  }
+
+  .device-selector select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(233,69,96,0.1);
+  }
+
+  .device-selector select.auto-detected {
+    border-color: var(--accent-green);
+    background: linear-gradient(135deg, rgba(0,210,160,0.05), transparent);
+  }
+
+  /* ===== DETECT BUTTON ===== */
+  .btn-detect {
+    background: linear-gradient(135deg, var(--accent-blue), #3b82f6);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    box-shadow: 0 4px 15px rgba(77,171,247,0.3);
+  }
+
+  .btn-detect:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(77,171,247,0.4);
+  }
+
+  .btn-detect:active {
+    transform: translateY(0);
+  }
+
+  .btn-detect.detecting {
+    animation: pulse-detect 1.5s infinite;
+    pointer-events: none;
+  }
+
+  @keyframes pulse-detect {
+    0%, 100% { opacity: 1; box-shadow: 0 4px 15px rgba(77,171,247,0.3); }
+    50% { opacity: 0.7; box-shadow: 0 4px 25px rgba(77,171,247,0.5); }
+  }
+
+  .btn-detect .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: none;
+  }
+
+  .btn-detect.detecting .spinner {
+    display: block;
+  }
+
+  .btn-detect.detecting .btn-text {
+    display: none;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ===== DEVICE INFO CARD ===== */
+  .device-info-card {
+    margin-top: 12px;
+    background: linear-gradient(135deg, rgba(0,210,160,0.08), rgba(77,171,247,0.05));
+    border: 1px solid rgba(0,210,160,0.3);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    display: none;
+    animation: slideIn 0.3s ease;
+  }
+
+  .device-info-card.active {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .device-status-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--accent-green);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    animation: pulse-green 2s infinite;
+  }
+
+  @keyframes pulse-green {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,210,160,0.4); }
+    50% { box-shadow: 0 0 0 10px rgba(0,210,160,0); }
+  }
+
+  .device-details {
+    flex: 1;
+  }
+
+  .device-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+  }
+
+  .device-specs {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .device-badge {
+    background: var(--accent-green);
+    color: var(--bg-primary);
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  /* ===== AUTO-DETECT TOGGLE ===== */
+  .auto-detect-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding: 10px 14px;
+    background: rgba(233,69,96,0.05);
+    border-radius: var(--radius);
+    border: 1px solid rgba(233,69,96,0.2);
+  }
+
+  .toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .toggle-label .icon {
+    font-size: 14px;
+  }
+
+  /* ===== SWITCH ===== */
+  .switch {
+    position: relative;
+    width: 48px;
+    height: 24px;
+  }
+
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--border);
+    transition: 0.3s;
+    border-radius: 24px;
+  }
+
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: 0.3s;
+    border-radius: 50%;
+  }
+
+  input:checked + .slider {
+    background-color: var(--accent-green);
+  }
+
+  input:checked + .slider:before {
+    transform: translateX(24px);
+  }
+
+  /* ===== ISO SELECTOR ===== */
+  .iso-selector {
+    display: flex;
+    gap: 10px;
+  }
+
+  .iso-selector input {
+    flex: 1;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 14px;
+    cursor: default;
+  }
+
+  .iso-selector input::placeholder {
+    color: var(--text-secondary);
+  }
+
+  .btn {
+    border: none;
+    border-radius: var(--radius);
+    padding: 12px 22px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+    color: white;
+    box-shadow: 0 4px 15px rgba(233,69,96,0.3);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(233,69,96,0.4);
+  }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+
+  .btn-outline:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none !important;
+  }
+
+  /* ===== OPTIONS GRID ===== */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .option-item label {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .option-item select,
+  .option-item input {
+    width: 100%;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 13px;
+    transition: border-color 0.3s;
+    appearance: none;
+  }
+
+  .option-item select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23a0a0b0' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+
+  .option-item select:focus,
+  .option-item input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  /* ===== ADVANCED OPTIONS ===== */
+  .advanced-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    cursor: pointer;
+    user-select: none;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    margin: 20px 0;
+  }
+
+  .advanced-toggle span {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .advanced-toggle .arrow {
+    transition: transform 0.3s;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .advanced-toggle.active .arrow {
+    transform: rotate(180deg);
+  }
+
+  .advanced-panel {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease, padding 0.4s ease;
+  }
+
+  .advanced-panel.open {
+    max-height: 400px;
+    padding: 14px 0;
+  }
+
+  /* ===== CHECKBOXES ===== */
+  .checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .checkbox-item input[type="checkbox"] {
+    display: none;
+  }
+
+  .checkmark {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+    flex-shrink: 0;
+  }
+
+  .checkbox-item input:checked + .checkmark {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .checkmark::after {
+    content: '✓';
+    font-size: 12px;
+    color: white;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .checkbox-item input:checked + .checkmark::after {
+    opacity: 1;
+  }
+
+  .checkbox-label {
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+
+  /* ===== PROGRESS ===== */
+  .progress-section {
+    margin-top: 24px;
+    display: none;
+  }
+
+  .progress-section.active {
+    display: block;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .progress-status {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .progress-percent {
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .progress-bar-bg {
+    width: 100%;
+    height: 10px;
+    background: var(--bg-input);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+    border-radius: 10px;
+    transition: width 0.4s ease;
+    position: relative;
+  }
+
+  .progress-bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .progress-detail {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 8px;
+    font-family: 'Consolas', monospace;
+  }
+
+  /* ===== ACTIONS ===== */
+  .actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .actions .btn {
+    flex: 1;
+    justify-content: center;
+    padding: 16px 24px;
+    font-size: 15px;
+  }
+
+  .btn-start {
+    background: linear-gradient(135deg, var(--accent), #c0392b);
+    color: white;
+    box-shadow: 0 4px 20px rgba(233,69,96,0.4);
+  }
+
+  .btn-start:hover:not(:disabled) {
+    box-shadow: 0 6px 25px rgba(233,69,96,0.5);
+    transform: translateY(-2px);
+  }
+
+  .btn-cancel {
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  .btn-cancel:hover {
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+  }
+
+  /* ===== LOG PANEL ===== */
+  .log-panel {
+    margin-top: 18px;
+    background: #0a0a1a;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    max-height: 150px;
+    overflow-y: auto;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 11px;
+    line-height: 1.7;
+    display: none;
+  }
+
+  .log-panel.active {
+    display: block;
+  }
+
+  .log-entry {
+    color: var(--text-secondary);
+  }
+
+  .log-entry .time {
+    color: var(--accent-blue);
+  }
+
+  .log-entry .success {
+    color: var(--accent-green);
+  }
+
+  .log-entry .error {
+    color: var(--accent);
+  }
+
+  .log-entry .info {
+    color: var(--accent-blue);
+  }
+
+  .log-entry .detect {
+    color: var(--accent-orange);
+  }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    backdrop-filter: blur(4px);
+  }
+
+  .modal-overlay.active {
+    display: flex;
+  }
+
+  .modal {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    max-width: 420px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    animation: modalIn 0.3s ease;
+  }
+
+  @keyframes modalIn {
+    from { transform: scale(0.9); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .modal-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+
+  .modal h2 {
+    font-size: 20px;
+    margin-bottom: 10px;
+  }
+
+  .modal p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+  }
+
+  .modal-actions .btn {
+    flex: 1;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  /* ===== TOAST ===== */
+  .toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .toast {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    font-size: 13px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    animation: toastIn 0.4s ease, toastOut 0.4s ease 2.6s forwards;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 280px;
+  }
+
+  @keyframes toastIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  @keyframes toastOut {
+    from { transform: translateX(0); opacity: 1; }
+    to { transform: translateX(100%); opacity: 0; }
+  }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 680px) {
+    .options-grid { grid-template-columns: 1fr; }
+    .body { padding: 20px 18px; }
+    .header { padding: 20px; }
+    .device-selector { flex-direction: column; }
+    .actions { flex-direction: column; }
+  }
+
+  /* ===== STATUS BAR ===== */
+  .status-bar {
+    padding: 12px 32px;
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .status-bar .version {
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    animation: pulse-dot 2s infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-icon">💾</div>
+    <div class="header-text">
+      <h1>USB Boot Creator</h1>
+      <p>Crie pendrives bootáveis com detecção automática</p>
+    </div>
+    <span class="header-badge">v3.2.0</span>
+  </div>
+
+  <!-- BODY -->
+  <div class="body">
+
+    <!-- DEVICE WITH AUTO-DETECT -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-icon">💻</span>
+        <span class="section-title">Dispositivo USB</span>
+      </div>
+      
+      <div class="device-container">
+        <div class="device-selector">
+          <select id="deviceSelect">
+            <option value="">— Clique em Detectar para buscar dispositivos —</option>
+          </select>
+          <button class="btn-detect" id="btnDetect" onclick="detectDevices()">
+            <div class="spinner"></div>
+            <span class="btn-text">🔍 Detectar USB</span>
+          </button>
+        </div>
+
+        <!-- AUTO-DETECT TOGGLE -->
+        <div class="auto-detect-toggle">
+          <div class="toggle-label">
+            <span class="icon">⚡</span>
+            <span>Detecção automática contínua</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="autoDetectToggle" checked onchange="toggleAutoDetect()">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <!-- DEVICE INFO CARD -->
+        <div class="device-info-card" id="deviceInfoCard">
+          <div class="device-status-icon">✓</div>
+          <div class="device-details">
+            <div class="device-name" id="deviceName">—</div>
+            <div class="device-specs" id="deviceSpecs">—</div>
+          </div>
+          <span class="device-badge">Detectado</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOOT SELECTION -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-icon">📀</span>
+        <span class="section-title">Seleção de Inicialização</span>
+      </div>
+      <div class="iso-selector">
+        <input type="text" id="isoPath" placeholder="Caminho da imagem ISO ou selecione abaixo..." readonly>
+        <button class="btn btn-outline" onclick="document.getElementById('isoFile').click()">📂 Abrir</button>
+        <input type="file" id="isoFile" accept=".iso" style="display:none" onchange="handleISO(this)">
+        <button class="btn btn-primary" onclick="showOSPicker()">🌐 Download</button>
+      </div>
+    </div>
+
+    <!-- OPTIONS -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-icon">⚙️</span>
+        <span class="section-title">Opções de Imagem</span>
+      </div>
+      <div class="options-grid">
+        <div class="option-item">
+          <label>Esquema de Partição</label>
+          <select id="partitionScheme">
+            <option value="mbr">MBR</option>
+            <option value="gpt">GPT</option>
+            <option value="mbr-uefi">MBR (UEFI)</option>
+          </select>
+        </div>
+        <div class="option-item">
+          <label>Sistema de Destino</label>
+          <select id="targetSystem">
+            <option value="bios">BIOS (ou UFI-CSM)</option>
+            <option value="uefi">UEFI (sem CSM)</option>
+            <option value="auto">Detecção Automática</option>
+          </select>
+        </div>
+        <div class="option-item">
+          <label>Sistema de Arquivos</label>
+          <select id="fileSystem">
+            <option value="fat32">FAT32 (padrão)</option>
+            <option value="ntfs">NTFS</option>
+            <option value="exfat">exFAT</option>
+          </select>
+        </div>
+        <div class="option-item">
+          <label>Tamanho do Cluster</label>
+          <select id="clusterSize">
+            <option value="default">8192 bytes (padrão)</option>
+            <option value="4096">4096 bytes</option>
+            <option value="16384">16384 bytes</option>
+            <option value="32768">32768 bytes</option>
+            <option value="65536">65536 bytes</option>
+          </select>
+        </div>
+        <div class="option-item">
+          <label>Rótulo do Volume</label>
+          <input type="text" id="volumeLabel" placeholder="USB_BOOT" maxlength="32">
+        </div>
+        <div class="option-item">
+          <label>Modo de Gravação</label>
+          <select id="writeMode">
+            <option value="dd">Modo DD (recomendado)</option>
+            <option value="iso">Modo Imagem ISO</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADVANCED -->
+    <div class="advanced-toggle" onclick="toggleAdvanced()">
+      <span>🔧 Opções Avançadas</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="advanced-panel" id="advancedPanel">
+      <div class="checkbox-group">
+        <label class="checkbox-item">
+          <input type="checkbox" id="chkBadBlocks" checked>
+          <span class="checkmark"></span>
+          <span class="checkbox-label">Verificar blocos defeituosos</span>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" id="chkQuickFormat" checked>
+          <span class="checkmark"></span>
+          <span class="checkbox-label">Formatação rápida</span>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" id="chkCreateLabel" checked>
+          <span class="checkmark"></span>
+          <span class="checkbox-label">Criar rótulo de disco estendido</span>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" id="chkEject" checked>
+          <span class="checkmark"></span>
+          <span class="checkbox-label">Ejetar dispositivo ao concluir</span>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" id="chkPersistent">
+          <span class="checkmark"></span>
+          <span class="checkbox-label">Criar partição persistente (Linux Live)</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-section" id="progressSection">
+      <div class="progress-header">
+        <span class="progress-status" id="progressStatus">Preparando...</span>
+        <span class="progress-percent" id="progressPercent">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+      <div class="progress-detail" id="progressDetail">—</div>
+    </div>
+
+    <!-- LOG -->
+    <div class="log-panel" id="logPanel"></div>
+
+    <!-- ACTIONS -->
+    <div class="actions">
+      <button class="btn btn-start" id="btnStart" onclick="startProcess()" disabled>
+        🚀 INICIAR
+      </button>
+      <button class="btn btn-cancel" id="btnCancel" onclick="cancelProcess()" disabled>
+        ✖ CANCELAR
+      </button>
+    </div>
+
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <div class="status-indicator">
+      <div class="status-dot" id="statusDot" style="background: #ff6b6b;"></div>
+      <span id="statusText">Aguardando detecção...</span>
+    </div>
+    <span class="version">v3.2.0 build 2026</span>
+  </div>
+</div>
+
+<!-- WARNING MODAL -->
+<div class="modal-overlay" id="warningModal">
+  <div class="modal">
+    <div class="modal-icon">⚠️</div>
+    <h2>Atenção!</h2>
+    <p>Todos os dados no dispositivo <strong id="modalDevice"></strong> serão apagados.<br>Esta ação é irreversível.</p>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="confirmStart()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal">
+    <div class="modal-icon">✅</div>
+    <h2>Concluído!</h2>
+    <p>O dispositivo USB foi criado com sucesso.<br><strong id="successOS"></strong></p>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="closeSuccessModal()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- OS PICKER MODAL -->
+<div class="modal-overlay" id="osPickerModal">
+  <div class="modal" style="max-width:520px; text-align:left;">
+    <h2 style="text-align:center; margin-bottom:18px;">🌐 Selecionar Sistema Operacional</h2>
+    <div id="osList" style="max-height:350px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+    <div class="modal-actions" style="margin-top:18px;">
+      <button class="btn btn-cancel" onclick="closeOSPicker()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ===== STATE =====
+let isProcessing = false;
+let processInterval = null;
+let selectedISO = '';
+let selectedOSName = '';
+let autoDetectInterval = null;
+let detectedDevices = [];
+
+// ===== SIMULATED USB DEVICES DATABASE =====
+const usbDevicesDB = [
+  { id: 'usb1', name: 'SanDisk Ultra', size: '16 GB', model: 'SanDisk Ultra', type: 'USB 3.0', speed: '130 MB/s' },
+  { id: 'usb2', name: 'Kingston DataTraveler', size: '32 GB', model: 'Kingston DataTraveler', type: 'USB 3.0', speed: '150 MB/s' },
+  { id: 'usb3', name: 'Samsung FIT Plus', size: '64 GB', model: 'Samsung FIT Plus', type: 'USB 3.1', speed: '200 MB/s' },
+  { id: 'usb4', name: 'WD My Passport', size: '128 GB', model: 'WD My Passport', type: 'USB 3.0', speed: '140 MB/s' },
+  { id: 'usb5', name: 'Corsair Flash Voyager', size: '256 GB', model: 'Corsair Flash Voyager', type: 'USB 3.2', speed: '250 MB/s' },
+];
+
+// ===== OS DATABASE =====
+const osDatabase = [
+  { name: 'Ubuntu 24.04 LTS', icon: '🟠', category: 'Linux', size: '4.7 GB', url: '#' },
+  { name: 'Linux Mint 22 Cinnamon', icon: '🟢', category: 'Linux', size: '2.8 GB', url: '#' },
+  { name: 'Fedora 40 Workstation', icon: '🔵', category: 'Linux', size: '2.1 GB', url: '#' },
+  { name: 'Debian 12.5', icon: '🔴', category: 'Linux', size: '3.8 GB', url: '#' },
+  { name: 'Arch Linux 2026.05', icon: '⚫', category: 'Linux', size: '0.9 GB', url: '#' },
+  { name: 'Pop!_OS 24.04', icon: '🟣', category: 'Linux', size: '3.2 GB', url: '#' },
+  { name: 'Kali Linux 2026.1', icon: '🐉', category: 'Linux', size: '3.9 GB', url: '#' },
+  { name: 'openSUSE Leap 15.6', icon: '🦎', category: 'Linux', size: '4.3 GB', url: '#' },
+  { name: 'Windows 11 Pro 24H2', icon: '🪟', category: 'Windows', size: '5.8 GB', url: '#' },
+  { name: 'Windows 10 Pro 22H2', icon: '🪟', category: 'Windows', size: '5.1 GB', url: '#' },
+  { name: 'Windows Server 2025', icon: '🖥️', category: 'Windows', size: '4.9 GB', url: '#' },
+  { name: 'FreeBSD 14.1', icon: '😈', category: 'BSD', size: '1.2 GB', url: '#' },
+  { name: 'GParted Live 1.6', icon: '🔧', category: 'Utilitário', size: '0.4 GB', url: '#' },
+  { name: 'Hiren\'s BootCD PE', icon: '🛠️', category: 'Utilitário', size: '2.5 GB', url: '#' },
+  { name: 'Tails 6.5', icon: '🧅', category: 'Privacidade', size: '1.4 GB', url: '#' },
+];
+
+// ===== AUTO-DETECT FUNCTION =====
+async function detectDevices() {
+  const btn = document.getElementById('btnDetect');
+  const select = document.getElementById('deviceSelect');
+  
+  btn.classList.add('detecting');
+  addLog('detect', '🔍 Iniciando varredura de dispositivos USB...');
+  updateStatus('Detectando dispositivos...', 'orange');
+  
+  // Simulate detection delay
+  await sleep(1500);
+  
+  // Simulate finding devices (in real app, this would use WebUSB API or backend)
+  detectedDevices = [];
+  const numDevices = Math.floor(Math.random() * 3) + 1; // 1-3 devices
+  
+  for (let i = 0; i < numDevices; i++) {
+    const device = usbDevicesDB[Math.floor(Math.random() * usbDevicesDB.length)];
+    if (!detectedDevices.find(d => d.id === device.id)) {
+      detectedDevices.push(device);
+    }
+  }
+  
+  // Populate select
+  select.innerHTML = '<option value="">— Selecione o dispositivo USB —</option>';
+  detectedDevices.forEach(device => {
+    const option = document.createElement('option');
+    option.value = device.id;
+    option.dataset.size = device.size;
+    option.dataset.model = device.model;
+    option.textContent = `[${device.size}] ${device.name} — ${device.type}`;
+    select.appendChild(option);
+  });
+  
+  // Auto-select first device
+  if (detectedDevices.length > 0) {
+    select.value = detectedDevices[0].id;
+    select.classList.add('auto-detected');
+    updateDeviceInfo(detectedDevices[0]);
+    addLog('success', `✅ ${detectedDevices.length} dispositivo(s) USB detectado(s)`);
+    showToast(`✅ ${detectedDevices.length} USB(s) detectado(s)`);
+    document.getElementById('btnStart').disabled = false;
+    updateStatus(`${detectedDevices.length} dispositivo(s) encontrado(s)`, 'green');
+  } else {
+    addLog('error', '❌ Nenhum dispositivo USB encontrado');
+    showToast('⚠️ Nenhum USB detectado');
+    updateStatus('Nenhum dispositivo encontrado', 'red');
+  }
+  
+  btn.classList.remove('detecting');
+}
+
+// ===== UPDATE DEVICE INFO CARD =====
+function updateDeviceInfo(device) {
+  const card = document.getElementById('deviceInfoCard');
+  const name = document.getElementById('deviceName');
+  const specs = document.getElementById('deviceSpecs');
+  
+  name.textContent = device.name;
+  specs.textContent = `${device.size} • ${device.type} • ${device.speed}`;
+  card.classList.add('active');
+}
+
+// ===== TOGGLE AUTO-DETECT =====
+function toggleAutoDetect() {
+  const enabled = document.getElementById('autoDetectToggle').checked;
+  
+  if (enabled) {
+    addLog('info', '🔄 Detecção automática ativada');
+    // Simulate periodic detection
+    autoDetectInterval = setInterval(() => {
+      // In real app, this would check for device changes
+      console.log('Auto-detect check...');
+    }, 5000);
+  } else {
+    addLog('info', '⏸️ Detecção automática desativada');
+    if (autoDetectInterval) {
+      clearInterval(autoDetectInterval);
+    }
+  }
+}
+
+// ===== UPDATE STATUS =====
+function updateStatus(text, color) {
+  const dot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  
+  statusText.textContent = text;
+  
+  if (color === 'green') dot.style.background = 'var(--accent-green)';
+  else if (color === 'orange') dot.style.background = 'var(--accent-orange)';
+  else if (color === 'red') dot.style.background = '#ff6b6b';
+}
+
+// ===== DEVICE SELECT CHANGE =====
+document.getElementById('deviceSelect').addEventListener('change', function() {
+  const deviceId = this.value;
+  if (deviceId) {
+    const device = detectedDevices.find(d => d.id === deviceId);
+    if (device) {
+      updateDeviceInfo(device);
+      addLog('info', `📌 Dispositivo selecionado: ${device.name} (${device.size})`);
+    }
+  } else {
+    document.getElementById('deviceInfoCard').classList.remove('active');
+  }
+});
+
+// ===== ISO HANDLER =====
+function handleISO(input) {
+  if (input.files.length > 0) {
+    selectedISO = input.files[0].name;
+    document.getElementById('isoPath').value = selectedISO;
+    showToast('📀 ISO carregada: ' + selectedISO);
+    addLog('info', 'Imagem ISO selecionada: ' + selectedISO);
+  }
+}
+
+// ===== OS PICKER =====
+function showOSPicker() {
+  const list = document.getElementById('osList');
+  const categories = [...new Set(osDatabase.map(os => os.category))];
+
+  list.innerHTML = '';
+  categories.forEach(cat => {
+    const header = document.createElement('div');
+    header.style.cssText = 'font-size:12px; font-weight:700; color:var(--accent); margin-top:10px; padding:4px 0; border-bottom:1px solid var(--border);';
+    header.textContent = cat;
+    list.appendChild(header);
+
+    osDatabase.filter(os => os.category === cat).forEach(os => {
+      const item = document.createElement('div');
+      item.style.cssText = 'display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:8px; cursor:pointer; transition:background 0.2s;';
+      item.innerHTML = `
+        <span style="font-size:22px;">${os.icon}</span>
+        <div style="flex:1;">
+          <div style="font-size:14px; font-weight:600;">${os.name}</div>
+          <div style="font-size:11px; color:var(--text-secondary);">${os.size}</div>
+        </div>
+      `;
+      item.onmouseenter = () => item.style.background = 'rgba(233,69,96,0.1)';
+      item.onmouseleave = () => item.style.background = 'transparent';
+      item.onclick = () => selectOS(os);
+      list.appendChild(item);
+    });
+  });
+
+  document.getElementById('osPickerModal').classList.add('active');
+}
+
+function selectOS(os) {
+  selectedOSName = os.name;
+  document.getElementById('isoPath').value = os.name + '.iso';
+  selectedISO = os.name + '.iso';
+  closeOSPicker();
+  showToast('📀 ' + os.name + ' selecionado');
+  addLog('info', 'ISO do ' + os.name + ' selecionada');
+}
+
+function closeOSPicker() {
+  document.getElementById('osPickerModal').classList.remove('active');
+}
+
+// ===== ADVANCED TOGGLE =====
+function toggleAdvanced() {
+  const toggle = document.querySelector('.advanced-toggle');
+  const panel = document.getElementById('advancedPanel');
+  toggle.classList.toggle('active');
+  panel.classList.toggle('open');
+}
+
+// ===== LOG =====
+function addLog(type, message) {
+  const panel = document.getElementById('logPanel');
+  panel.classList.add('active');
+  const time = new Date().toLocaleTimeString('pt-BR');
+  const cls = type === 'success' ? 'success' : type === 'error' ? 'error' : type === 'info' ? 'info' : type === 'detect' ? 'detect' : '';
+  panel.innerHTML += `<div class="log-entry"><span class="time">[${time}]</span> <span class="${cls}">${message}</span></div>`;
+  panel.scrollTop = panel.scrollHeight;
+}
+
+// ===== TOAST =====
+function showToast(message) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+// ===== MODAL =====
+function closeModal() {
+  document.getElementById('warningModal').classList.remove('active');
+}
+
+function closeSuccessModal() {
+  document.getElementById('successModal').classList.remove('active');
+  resetUI();
+}
+
+// ===== START PROCESS =====
+function startProcess() {
+  const device = document.getElementById('deviceSelect').value;
+  if (!device) {
+    showToast('⚠️ Selecione um dispositivo USB!');
+    return;
+  }
+  if (!selectedISO) {
+    showToast('⚠️ Selecione uma imagem ISO!');
+    return;
+  }
+
+  const deviceText = document.getElementById('deviceSelect').options[document.getElementById('deviceSelect').selectedIndex].text;
+  document.getElementById('modalDevice').textContent = deviceText;
+  document.getElementById('warningModal').classList.add('active');
+}
+
+function confirmStart() {
+  closeModal();
+  isProcessing = true;
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('btnCancel').disabled = false;
+  document.getElementById('progressSection').classList.add('active');
+
+  addLog('info', '=== INICIANDO PROCESSO ===');
+  addLog('info', 'Dispositivo: ' + document.getElementById('deviceSelect').options[document.getElementById('deviceSelect').selectedIndex].text);
+  addLog('info', 'ISO: ' + selectedISO);
+  addLog('info', 'Partição: ' + document.getElementById('partitionScheme').value.toUpperCase());
+  addLog('info', 'Sistema de arquivos: ' + document.getElementById('fileSystem').value.toUpperCase());
+  addLog('info', 'Modo: ' + document.getElementById('writeMode').value.toUpperCase());
+
+  simulateProcess();
+}
+
+// ===== SIMULATE PROCESS =====
+function simulateProcess() {
+  const steps = [
+    { pct: 5, status: 'Verificando dispositivo...', detail: 'Lendo informações do USB...', time: 800 },
+    { pct: 10, status: 'Verificando blocos defeituosos...', detail: 'Scan: /dev/sdb — 100% OK', time: 1200 },
+    { pct: 15, status: 'Formatando dispositivo...', detail: 'Formatando em ' + document.getElementById('fileSystem').value.toUpperCase(), time: 1500 },
+    { pct: 25, status: 'Criando tabela de partições...', detail: 'Esquema: ' + document.getElementById('partitionScheme').value.toUpperCase(), time: 1000 },
+    { pct: 30, status: 'Extraindo imagem ISO...', detail: 'Descompactando ' + selectedISO, time: 2000 },
+    { pct: 40, status: 'Gravando bootloader...', detail: 'Instalando GRUB/SYSLINUX', time: 1200 },
+    { pct: 50, status: 'Copiando arquivos do sistema...', detail: 'Progresso: 1.2 GB / 4.7 GB', time: 2500 },
+    { pct: 65, status: 'Copiando arquivos do sistema...', detail: 'Progresso: 2.8 GB / 4.7 GB', time: 2000 },
+    { pct: 78, status: 'Copiando arquivos do sistema...', detail: 'Progresso: 4.1 GB / 4.7 GB', time: 1800 },
+    { pct: 88, status: 'Finalizando cópia...', detail: 'Progresso: 4.7 GB / 4.7 GB', time: 1000 },
+    { pct: 92, status: 'Verificando integridade...', detail: 'SHA256: OK', time: 1500 },
+    { pct: 96, status: 'Configurações finais...', detail: 'Aplicando rótulo do volume', time: 800 },
+    { pct: 100, status: '✅ Concluído!', detail: 'USB bootável criado com sucesso', time: 500 },
+  ];
+
+  let i = 0;
+  function runStep() {
+    if (!isProcessing || i >= steps.length) {
+      if (isProcessing && i >= steps.length) {
+        finishProcess();
+      }
+      return;
+    }
+
+    const step = steps[i];
+    addLog('info', step.status);
+
+    document.getElementById('progressBar').style.width = step.pct + '%';
+    document.getElementById('progressPercent').textContent = step.pct + '%';
+    document.getElementById('progressStatus').textContent = step.status;
+    document.getElementById('progressDetail').textContent = step.detail;
+
+    i++;
+    processInterval = setTimeout(runStep, step.time);
+  }
+
+  runStep();
+}
+
+function finishProcess() {
+  isProcessing = false;
+  document.getElementById('btnStart').disabled = false;
+  document.getElementById('btnCancel').disabled = true;
+
+  addLog('success', '=== PROCESSO CONCLUÍDO COM SUCESSO ===');
+  showToast('✅ USB Bootável criado com sucesso!');
+
+  setTimeout(() => {
+    document.getElementById('successOS').textContent = selectedOSName || selectedISO;
+    document.getElementById('successModal').classList.add('active');
+  }, 800);
+}
+
+function cancelProcess() {
+  isProcessing = false;
+  clearTimeout(processInterval);
+  document.getElementById('btnStart').disabled = false;
+  document.getElementById('btnCancel').disabled = true;
+  document.getElementById('progressStatus').textContent = '❌ Cancelado';
+  document.getElementById('progressDetail').textContent = 'Processo interrompido pelo usuário';
+  addLog('error', 'Processo cancelado pelo usuário');
+  showToast('❌ Processo cancelado');
+}
+
+function resetUI() {
+  document.getElementById('progressSection').classList.remove('active');
+  document.getElementById('progressBar').style.width = '0%';
+  document.getElementById('progressPercent').textContent = '0%';
+  document.getElementById('progressStatus').textContent = '';
+  document.getElementById('progressDetail').textContent = '';
+  document.getElementById('logPanel').innerHTML = '';
+  document.getElementById('logPanel').classList.remove('active');
+  document.getElementById('deviceSelect').value = '';
+  document.getElementById('deviceSelect').classList.remove('auto-detected');
+  document.getElementById('deviceInfoCard').classList.remove('active');
+  document.getElementById('isoPath').value = '';
+  selectedISO = '';
+  selectedOSName = '';
+  document.getElementById('volumeLabel').value = '';
+  document.getElementById('btnStart').disabled = true;
+  updateStatus('Aguardando detecção...', 'red');
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// ===== KEYBOARD SHORTCUTS =====
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeModal();
+    closeSuccessModal();
+    closeOSPicker();
+  }
+  if (e.ctrlKey && e.key === 'Enter') {
+    e.preventDefault();
+    if (!document.getElementById('btnStart').disabled) startProcess();
+  }
+  if (e.ctrlKey && e.key === 'd') {
+    e.preventDefault();
+    detectDevices();
+  }
+});
+
+// ===== INIT =====
+window.addEventListener('load', () => {
+  addLog('info', 'USB Boot Creator v3.2.0 inicializado');
+  addLog('info', 'Sistema pronto para detecção automática');
+  showToast('💡 Pressione Ctrl+D para detectar USBs');
+  
+  // Auto-detect on load after short delay
+  setTimeout(() => {
+    if (document.getElementById('autoDetectToggle').checked) {
+      detectDevices();
+    }
+  }, 1000);
+});
+
+// ===== WEB USB API (REAL IMPLEMENTATION HINT) =====
+// In a real Electron/Node.js app, you would use:
+// const usb = require('usb');
+// usb.getDeviceList().forEach(device => { ... });
+
+// Or with WebUSB API (Chrome only):
+// if ('usb' in navigator) {
+//   navigator.usb.getDevices().then(devices => { ... });
+// }
+</script>
+
+</body>
+</html>
